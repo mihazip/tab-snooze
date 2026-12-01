@@ -463,11 +463,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const timingText = await formatCustomPanelTiming(panel);
 
-        button.innerHTML = `
-          <div class="icon">${panel.icon}</div>
-          <div class="label">${panel.name}</div>
-          <div class="timing">${timingText}</div>
-        `;
+        // Build the button with DOM calls. The icon and name come from user data.
+        const iconDiv = document.createElement('div');
+        iconDiv.className = 'icon';
+        iconDiv.textContent = panel.icon;
+
+        const labelDiv = document.createElement('div');
+        labelDiv.className = 'label';
+        labelDiv.textContent = panel.name;
+
+        const timingDiv = document.createElement('div');
+        timingDiv.className = 'timing';
+        timingDiv.textContent = timingText;
+
+        button.append(iconDiv, labelDiv, timingDiv);
 
         grid.appendChild(button);
       }

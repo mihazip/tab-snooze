@@ -37,39 +37,80 @@ function displaySnoozedTabs(snoozedTabs) {
 
   // Display one-time tabs
   if (onetimeTabs.length === 0) {
-    onetimeContainer.innerHTML = `
-      <div class="empty-section">No one-time snoozes scheduled</div>
-    `;
+    onetimeContainer.replaceChildren(createEmptySection('No one-time snoozes scheduled'));
   } else {
     // Sort by snooze time (earliest first)
     onetimeTabs.sort((a, b) => a.snoozeTime - b.snoozeTime);
-    const listHtml = onetimeTabs.map(tab => createOnetimeTabItem(tab)).join('');
-    onetimeContainer.innerHTML = `<div class="snoozed-list">${listHtml}</div>`;
-
-    // Add event listeners for one-time tabs
-    onetimeTabs.forEach(tab => {
-      document.getElementById(`open-${tab.id}`).addEventListener('click', () => openNow(tab.id));
-      document.getElementById(`delete-${tab.id}`).addEventListener('click', () => deleteSnooze(tab.id));
-    });
+    const list = document.createElement('div');
+    list.className = 'snoozed-list';
+    onetimeTabs.forEach(tab => list.appendChild(createOnetimeTabItem(tab)));
+    onetimeContainer.replaceChildren(list);
   }
 
   // Display recurring tabs
   if (recurringTabs.length === 0) {
-    recurringContainer.innerHTML = `
-      <div class="empty-section">No recurring tabs scheduled</div>
-    `;
+    recurringContainer.replaceChildren(createEmptySection('No recurring tabs scheduled'));
   } else {
     // Sort by snooze time (earliest first)
     recurringTabs.sort((a, b) => a.snoozeTime - b.snoozeTime);
-    const listHtml = recurringTabs.map(tab => createRecurringTabItem(tab)).join('');
-    recurringContainer.innerHTML = `<div class="snoozed-list">${listHtml}</div>`;
-
-    // Add event listeners for recurring tabs
-    recurringTabs.forEach(tab => {
-      document.getElementById(`open-${tab.id}`).addEventListener('click', () => openNow(tab.id));
-      document.getElementById(`delete-${tab.id}`).addEventListener('click', () => deleteRecurringSeries(tab));
-    });
+    const list = document.createElement('div');
+    list.className = 'snoozed-list';
+    recurringTabs.forEach(tab => list.appendChild(createRecurringTabItem(tab)));
+    recurringContainer.replaceChildren(list);
   }
+}
+
+// Make an element with a class name and optional text
+function createElementWithText(tagName, className, text) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function createEmptySection(message) {
+  return createElementWithText('div', 'empty-section', message);
+}
+
+// Make the favicon image and its fallback. Tab data is untrusted, so use DOM properties only.
+function createFavicon(tab) {
+  const fragment = document.createDocumentFragment();
+
+  if (tab.favIconUrl) {
+    const img = document.createElement('img');
+    img.className = 'favicon';
+    img.src = tab.favIconUrl;
+
+    const placeholder = createElementWithText('div', 'favicon-placeholder', '🌐');
+    placeholder.style.display = 'none';
+
+    // If the image fails to load, hide it and show the placeholder
+    img.addEventListener('error', () => {
+      img.style.display = 'none';
+      placeholder.style.display = 'flex';
+    });
+
+    fragment.append(img, placeholder);
+  } else {
+    fragment.appendChild(createElementWithText('div', 'favicon-placeholder', '🌐'));
+  }
+
+  return fragment;
+}
+
+// Make the "Open Now" and delete buttons. The ids stay the same as before.
+function createActions(tab, deleteLabel, onDelete) {
+  const openBtn = createElementWithText('button', 'action-btn open-now-btn', 'Open Now');
+  openBtn.id = `open-${tab.id}`;
+  openBtn.addEventListener('click', () => openNow(tab.id));
+
+  const deleteBtn = createElementWithText('button', 'action-btn delete-btn', deleteLabel);
+  deleteBtn.id = `delete-${tab.id}`;
+  deleteBtn.addEventListener('click', onDelete);
+
+  const actions = createElementWithText('div', 'actions');
+  actions.append(openBtn, deleteBtn);
+  return actions;
 }
 
 function createOnetimeTabItem(tab) {
@@ -77,28 +118,26 @@ function createOnetimeTabItem(tab) {
   const now = Date.now();
   const timeUntil = getTimeUntil(now, tab.snoozeTime);
 
-  const faviconHtml = tab.favIconUrl
-    ? `<img src="${tab.favIconUrl}" class="favicon" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-       <div class="favicon-placeholder" style="display:none;">🌐</div>`
-    : `<div class="favicon-placeholder">🌐</div>`;
+  const tabInfo = createElementWithText('div', 'tab-info');
+  tabInfo.append(
+    createElementWithText('div', 'tab-title', tab.title),
+    createElementWithText('div', 'tab-url', tab.url)
+  );
 
-  return `
-    <div class="snoozed-item">
-      ${faviconHtml}
-      <div class="tab-info">
-        <div class="tab-title">${escapeHtml(tab.title)}</div>
-        <div class="tab-url">${escapeHtml(tab.url)}</div>
-      </div>
-      <div class="snooze-info">
-        <div class="snooze-time">${timeUntil}</div>
-        <div class="snooze-date">${snoozeDate.toLocaleString()}</div>
-      </div>
-      <div class="actions">
-        <button id="open-${tab.id}" class="action-btn open-now-btn">Open Now</button>
-        <button id="delete-${tab.id}" class="action-btn delete-btn">Delete</button>
-      </div>
-    </div>
-  `;
+  const snoozeInfo = createElementWithText('div', 'snooze-info');
+  snoozeInfo.append(
+    createElementWithText('div', 'snooze-time', timeUntil),
+    createElementWithText('div', 'snooze-date', snoozeDate.toLocaleString())
+  );
+
+  const item = createElementWithText('div', 'snoozed-item');
+  item.append(
+    createFavicon(tab),
+    tabInfo,
+    snoozeInfo,
+    createActions(tab, 'Delete', () => deleteSnooze(tab.id))
+  );
+  return item;
 }
 
 function createRecurringTabItem(tab) {
@@ -106,11 +145,6 @@ function createRecurringTabItem(tab) {
   const now = Date.now();
   const timeUntil = getTimeUntil(now, tab.snoozeTime);
   const pattern = tab.recurrencePattern;
-
-  const faviconHtml = tab.favIconUrl
-    ? `<img src="${tab.favIconUrl}" class="favicon" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-       <div class="favicon-placeholder" style="display:none;">🌐</div>`
-    : `<div class="favicon-placeholder">🌐</div>`;
 
   // Generate recurrence description
   let recurrenceDesc = `Repeats ${pattern.frequency}`;
@@ -129,35 +163,40 @@ function createRecurringTabItem(tab) {
   const timeStr = snoozeDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   recurrenceDesc += ` at ${timeStr}`;
 
+  const titleDiv = createElementWithText('div', 'tab-title');
+  titleDiv.append(
+    tab.title,
+    ' ',
+    createElementWithText('span', 'recurring-badge', `🔄 ${capitalizeFirst(pattern.frequency)}`)
+  );
+
+  const tabInfo = createElementWithText('div', 'tab-info');
+  tabInfo.append(
+    titleDiv,
+    createElementWithText('div', 'tab-url', tab.url),
+    createElementWithText('div', 'recurring-info', recurrenceDesc)
+  );
+
   // End date info
-  let endDateInfo = '';
   if (pattern.endDate) {
     const endDate = new Date(pattern.endDate);
-    endDateInfo = `<div class="recurring-info">Ends: ${endDate.toLocaleDateString()}</div>`;
+    tabInfo.appendChild(createElementWithText('div', 'recurring-info', `Ends: ${endDate.toLocaleDateString()}`));
   }
 
-  return `
-    <div class="snoozed-item recurring-item">
-      ${faviconHtml}
-      <div class="tab-info">
-        <div class="tab-title">
-          ${escapeHtml(tab.title)}
-          <span class="recurring-badge">🔄 ${capitalizeFirst(pattern.frequency)}</span>
-        </div>
-        <div class="tab-url">${escapeHtml(tab.url)}</div>
-        <div class="recurring-info">${recurrenceDesc}</div>
-        ${endDateInfo}
-      </div>
-      <div class="snooze-info">
-        <div class="snooze-time">${timeUntil}</div>
-        <div class="snooze-date">Next: ${snoozeDate.toLocaleString()}</div>
-      </div>
-      <div class="actions">
-        <button id="open-${tab.id}" class="action-btn open-now-btn">Open Now</button>
-        <button id="delete-${tab.id}" class="action-btn delete-btn">Stop Series</button>
-      </div>
-    </div>
-  `;
+  const snoozeInfo = createElementWithText('div', 'snooze-info');
+  snoozeInfo.append(
+    createElementWithText('div', 'snooze-time', timeUntil),
+    createElementWithText('div', 'snooze-date', `Next: ${snoozeDate.toLocaleString()}`)
+  );
+
+  const item = createElementWithText('div', 'snoozed-item recurring-item');
+  item.append(
+    createFavicon(tab),
+    tabInfo,
+    snoozeInfo,
+    createActions(tab, 'Stop Series', () => deleteRecurringSeries(tab))
+  );
+  return item;
 }
 
 function capitalizeFirst(str) {
@@ -236,10 +275,4 @@ async function deleteRecurringSeries(tab) {
   } catch (error) {
     console.error('Error deleting recurring series:', error);
   }
-}
-
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
 }
