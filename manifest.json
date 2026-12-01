@@ -1,26 +1,25 @@
 {
   "manifest_version": 2,
   "name": "Tab Snooze",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "description": "Snooze tabs and reopen them later at your chosen time",
-
   "browser_specific_settings": {
     "gecko": {
       "id": "tab-snooze@ffaddons.local",
       "update_url": "https://github.com/mihazip/tab-snooze/releases/latest/download/updates.json",
       "data_collection_permissions": {
-        "required": ["websiteContent"]
+        "required": [
+          "websiteContent"
+        ]
       }
     }
   },
-
   "permissions": [
     "tabs",
     "alarms",
     "storage",
     "notifications"
   ],
-
   "browser_action": {
     "default_icon": {
       "16": "icons/moon-16.png",
@@ -30,17 +29,16 @@
     "default_title": "Tab Snooze",
     "default_popup": "popup.html"
   },
-
   "background": {
-    "scripts": ["background.js"],
+    "scripts": [
+      "background.js"
+    ],
     "persistent": false
   },
-
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
   },
-
   "icons": {
     "16": "icons/moon-16.png",
     "32": "icons/moon-32.png",
