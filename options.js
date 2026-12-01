@@ -223,7 +223,7 @@ async function initButtonGridCustomizer() {
 // Render button grid
 function renderButtonGrid(panelOrder, panelVisibility, customPanels) {
   const container = document.getElementById('button-grid-customizer');
-  container.innerHTML = '';
+  container.replaceChildren();
 
   // Create a lookup for custom panels
   const customPanelLookup = {};
@@ -249,12 +249,32 @@ function renderButtonGrid(panelOrder, panelVisibility, customPanels) {
     const label = isCustom ? customPanel.name : metadata.label;
     const isVisible = isCustom ? customPanel.enabled : panelVisibility[buttonId];
 
-    item.innerHTML = `
-      <span class="drag-handle">☰</span>
-      <span class="button-icon">${icon}</span>
-      <span class="button-label">${label}${isCustom ? ' <span style="opacity: 0.6; font-size: 0.9em;">(custom)</span>' : ''}</span>
-      <input type="checkbox" ${isVisible ? 'checked' : ''} ${isCustom ? 'data-custom="true"' : ''}>
-    `;
+    // Build the item with DOM calls. The icon and label can come from user data.
+    const dragHandle = document.createElement('span');
+    dragHandle.className = 'drag-handle';
+    dragHandle.textContent = '☰';
+
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'button-icon';
+    iconSpan.textContent = icon;
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'button-label';
+    labelSpan.append(label);
+    if (isCustom) {
+      labelSpan.append(' ');
+      const customTag = document.createElement('span');
+      customTag.setAttribute('style', 'opacity: 0.6; font-size: 0.9em;');
+      customTag.textContent = '(custom)';
+      labelSpan.appendChild(customTag);
+    }
+
+    const visibleCheckbox = document.createElement('input');
+    visibleCheckbox.type = 'checkbox';
+    if (isVisible) visibleCheckbox.setAttribute('checked', '');
+    if (isCustom) visibleCheckbox.setAttribute('data-custom', 'true');
+
+    item.append(dragHandle, iconSpan, labelSpan, visibleCheckbox);
 
     // Drag event listeners
     item.addEventListener('dragstart', handleDragStart);
@@ -413,7 +433,7 @@ function renderCustomPanelsList() {
     return;
   }
 
-  container.innerHTML = '';
+  container.replaceChildren();
 
   customPanels.forEach(panel => {
     const item = document.createElement('div');
@@ -422,35 +442,57 @@ function renderCustomPanelsList() {
 
     const detailsText = getCalculationDetailsText(panel);
 
-    item.innerHTML = `
-      <span class="panel-icon">${panel.icon}</span>
-      <div class="panel-info">
-        <div class="panel-name">${panel.name}</div>
-        <div class="panel-details">${detailsText}</div>
-      </div>
-      <div class="panel-actions">
-        <label>
-          <input type="checkbox" class="toggle-checkbox" ${panel.enabled ? 'checked' : ''}>
-          Show
-        </label>
-        <button class="edit-btn" data-panel-id="${panel.id}">Edit</button>
-        <button class="delete-btn" data-panel-id="${panel.id}">Delete</button>
-      </div>
-    `;
+    // Build the item with DOM calls. The icon and name come from user data.
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'panel-icon';
+    iconSpan.textContent = panel.icon;
+
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'panel-name';
+    nameDiv.textContent = panel.name;
+
+    const detailsDiv = document.createElement('div');
+    detailsDiv.className = 'panel-details';
+    detailsDiv.textContent = detailsText;
+
+    const infoDiv = document.createElement('div');
+    infoDiv.className = 'panel-info';
+    infoDiv.append(nameDiv, detailsDiv);
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'toggle-checkbox';
+    checkbox.checked = !!panel.enabled;
+
+    const toggleLabel = document.createElement('label');
+    toggleLabel.append(checkbox, ' Show');
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'edit-btn';
+    editBtn.setAttribute('data-panel-id', panel.id);
+    editBtn.textContent = 'Edit';
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.setAttribute('data-panel-id', panel.id);
+    deleteBtn.textContent = 'Delete';
+
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'panel-actions';
+    actionsDiv.append(toggleLabel, editBtn, deleteBtn);
+
+    item.append(iconSpan, infoDiv, actionsDiv);
 
     // Add toggle handler
-    const checkbox = item.querySelector('.toggle-checkbox');
     checkbox.addEventListener('change', () => {
       panel.enabled = checkbox.checked;
       saveCustomPanels();
     });
 
     // Add edit handler
-    const editBtn = item.querySelector('.edit-btn');
     editBtn.addEventListener('click', () => editCustomPanel(panel.id));
 
     // Add delete handler
-    const deleteBtn = item.querySelector('.delete-btn');
     deleteBtn.addEventListener('click', () => deleteCustomPanel(panel.id));
 
     container.appendChild(item);

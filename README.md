@@ -29,6 +29,8 @@ Snoozed tabs (title, URL, favicon and time) are stored locally in the browser's 
 
 Vanilla JavaScript, Manifest V2, no build step. `./upgrade.sh --help` bumps the version, lints with `web-ext`, packages to `dist/` and can sign through AMO's unlisted channel (set `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`).
 
+Each merge to `main` signs the add-on on AMO and publishes a GitHub release with the `.xpi`. Installed copies update themselves from those releases. See [RELEASING.md](RELEASING.md).
+
 The add-on ID `tab-snooze@ffaddons.local` is kept so existing installs retain their stored snoozes.
 
 Built with Claude Code.
