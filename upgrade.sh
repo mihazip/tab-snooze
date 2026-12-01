@@ -10,7 +10,7 @@ ADDON_NAME="tab-snooze"
 
 # Repo files that are not part of the packaged addon. web-ext otherwise
 # lints and ships everything under --source-dir.
-IGNORE_FILES=(--ignore-files upgrade.sh README.md LICENSE .gitignore)
+IGNORE_FILES=(--ignore-files upgrade.sh README.md RELEASING.md CLAUDE.md LICENSE .gitignore .github)
 
 # Colors
 RED='\033[0;31m'
@@ -100,7 +100,7 @@ echo -e "${GREEN}✓${NC} Updated manifest.json version to $NEW_VERSION"
 # Lint with web-ext
 if $DO_LINT; then
     echo -e "\n${BLUE}Running web-ext lint...${NC}"
-    npx web-ext lint --source-dir "$SCRIPT_DIR" "${IGNORE_FILES[@]}" --warnings-as-errors || {
+    npx web-ext lint --source-dir "$SCRIPT_DIR" "${IGNORE_FILES[@]}" --self-hosted --warnings-as-errors || {
         echo -e "${RED}Lint failed! Fix issues before packaging.${NC}"
         # Revert version on failure
         set_version "$OLD_VERSION"
